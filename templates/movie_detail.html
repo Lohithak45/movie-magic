@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }}{% endblock %}
+
+{% block content %}
+<section class="container section">
+  <a href="{{ url_for('index') }}" class="back-link">&larr; Back to Movies</a>
+
+  <div class="detail-hero">
+    <div class="detail-poster">
+      {% if movie.poster_url %}
+        <img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster">
+      {% else %}
+        <div class="poster-placeholder large">{{ movie.title[0] }}</div>
+      {% endif %}
+    </div>
+    <div class="detail-info">
+      <div class="badge-row">
+        <span class="badge rating-badge">&#9733; {{ movie.rating }}</span>
+        <span class="badge">{{ movie.certificate }}</span>
+        <span class="badge">{{ movie.language }}</span>
+        <span class="badge">{{ movie.duration_mins }} mins</span>
+      </div>
+      <h1>{{ movie.title }}</h1>
+      <p class="detail-genre">{{ movie.genre }}</p>
+      {% if movie.release_date %}
+        <p class="muted">Release Date: {{ movie.release_date }}</p>
+      {% endif %}
+      <p class="detail-desc">{{ movie.description }}</p>
+    </div>
+  </div>
+
+  <div class="section-header showtimes-header">
+    <div>
+      <h2>Available Showtimes</h2>
+      <p class="muted">Select a showtime to pick your seats.</p>
+    </div>
+    {% if cities %}
+      <div class="chip-row">
+        <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}"
+           class="chip {% if not selected_city %}chip-active{% endif %}">All Cities</a>
+        {% for city in cities %}
+          <a href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=city) }}"
+             class="chip {% if city.lower() == selected_city.lower() %}chip-active{% endif %}">{{ city }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  {% if shows %}
+    <div class="show-list">
+      {% for show in shows %}
+        <article class="show-card">
+          <div class="show-info">
+            <div class="show-city">{{ show.city }}</div>
+            <h3>{{ show.theater }}</h3>
+            <p class="muted">{{ show.screen }} &bull; {{ format_dt(show.show_datetime) }}</p>
+          </div>
+          <div class="show-pricing">
+            <div class="show-price">${{ "%.2f" | format(show.price) }} <span>/ seat</span></div>
+            <div class="show-availability {% if show.available_seats == 0 %}sold-out{% elif show.available_seats <= 10 %}low-seats{% endif %}">
+              {% if show.available_seats == 0 %}
+                Sold Out
+              {% else %}
+                {{ show.available_seats }} / {{ show.total_seats }} seats left
+              {% endif %}
+            </div>
+          </div>
+          <div class="show-cta">
+            {% if show.available_seats > 0 %}
+              <a href="{{ url_for('show_seats', show_id=show.show_id) }}" class="btn btn-primary">Select Seats</a>
+            {% else %}
+              <button type="button" class="btn btn-outline" disabled>Sold Out</button>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No showtimes available{% if selected_city %} in {{ selected_city }}{% endif %}</h3>
+      <p class="muted">Check another city or come back soon for newly added schedules.</p>
+      {% if selected_city %}
+        <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" class="btn btn-primary">View All Cities</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}Admin Console{% endblock %}
+
+{% block content %}
+<section class="container section" id="adminApp">
+  <div class="section-header">
+    <div>
+      <h1>Admin Console</h1>
+      <p class="muted">Create, update, and remove movies and showtimes.</p>
+    </div>
+    <div class="admin-top-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="addMovieBtn">+ Add Movie</button>
+      <button type="button" class="btn btn-outline btn-sm" id="addShowBtn">+ Add Show</button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="card stat-card">
+      <span class="muted">Movies</span>
+      <strong>{{ stats.total_movies }}</strong>
+    </div>
+    <div class="card stat-card">
+      <span class="muted">Shows</span>
+      <strong>{{ stats.total_shows }}</strong>
+    </div>
+    <div class="card stat-card">
+      <span class="muted">Confirmed Bookings</span>
+      <strong>{{ stats.confirmed_bookings }}</strong>
+    </div>
+    <div class="card stat-card">
+      <span class="muted">Tickets Sold</span>
+      <strong>{{ stats.tickets_sold }}</strong>
+    </div>
+    <div class="card stat-card">
+      <span class="muted">Revenue</span>
+      <strong>${{ "%.2f" | format(stats.revenue) }}</strong>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Admin sections">
+    <button type="button" class="tab active" data-tab-target="moviesPanel" role="tab" aria-selected="true">Movies ({{ movies | length }})</button>
+    <button type="button" class="tab" data-tab-target="showsPanel" role="tab" aria-selected="false">Shows ({{ shows | length }})</button>
+  </div>
+
+  <div id="moviesPanel" class="tab-panel">
+    <div class="card table-card">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Genre</th>
+              <th>Language</th>
+              <th>Duration</th>
+              <th>Cert</th>
+              <th>Rating</th>
+              <th>Cities</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for movie in movies %}
+              <tr>
+                <td><strong>{{ movie.title }}</strong></td>
+                <td>{{ movie.genre }}</td>
+                <td>{{ movie.language }}</td>
+                <td>{{ movie.duration_mins }}m</td>
+                <td>{{ movie.certificate }}</td>
+                <td>{{ movie.rating }}</td>
+                <td>{{ (movie.cities or []) | join(', ') }}</td>
+                <td class="actions-cell">
+                  <button type="button" class="btn btn-outline btn-xs edit-movie-btn" data-movie='{{ movie | tojson }}'>Edit</button>
+                  <button type="button" class="btn btn-danger btn-xs delete-movie-btn" data-movie-id="{{ movie.movie_id }}" data-movie-title="{{ movie.title }}">Delete</button>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="8" class="muted center">No movies found. Click "+ Add Movie" to create one.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="showsPanel" class="tab-panel hidden">
+    <div class="card table-card">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Movie</th>
+              <th>City</th>
+              <th>Theater / Screen</th>
+              <th>Date &amp; Time</th>
+              <th>Price</th>
+              <th>Seats</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for show in shows %}
+              <tr>
+                <td><strong>{{ show.movie_title }}</strong></td>
+                <td>{{ show.city }}</td>
+                <td>{{ show.theater }}<br><span class="muted small">{{ show.screen }}</span></td>
+                <td>{{ format_dt(show.show_datetime) }}</td>
+                <td>${{ "%.2f" | format(show.price) }}</td>
+                <td>{{ show.available_seats }} / {{ show.total_seats }}<br><span class="muted small">{{ show.rows }}x{{ show.cols }}</span></td>
+                <td class="actions-cell">
+                  <button type="button" class="btn btn-outline btn-xs edit-show-btn" data-show='{{ show | tojson }}'>Edit</button>
+                  <button type="button" class="btn btn-danger btn-xs delete-show-btn" data-show-id="{{ show.show_id }}" data-show-label="{{ show.movie_title }} - {{ show.city }}">Delete</button>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" class="muted center">No shows found. Click "+ Add Show" to schedule one.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Movie Modal -->
+<div class="modal-backdrop hidden" id="movieModal" role="dialog" aria-modal="true" aria-labelledby="movieModalTitle">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3 id="movieModalTitle">Add Movie</h3>
+      <button type="button" class="modal-close" data-close-modal="movieModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="movieForm" class="form-stack">
+      <input type="hidden" id="movieId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="movieTitle">Title</label>
+          <input id="movieTitle" type="text" required maxlength="120">
+        </div>
+        <div class="form-group">
+          <label for="movieGenre">Genre (comma separated)</label>
+          <input id="movieGenre" type="text" required maxlength="80" placeholder="Sci-Fi, Adventure">
+        </div>
+        <div class="form-group">
+          <label for="movieLanguage">Language</label>
+          <input id="movieLanguage" type="text" required maxlength="40" value="English">
+        </div>
+        <div class="form-group">
+          <label for="movieDuration">Duration (mins)</label>
+          <input id="movieDuration" type="number" required min="15" max="480" value="120">
+        </div>
+        <div class="form-group">
+          <label for="movieCertificate">Certificate</label>
+          <select id="movieCertificate" required>
+            <option value="G">G</option>
+            <option value="PG">PG</option>
+            <option value="PG-13" selected>PG-13</option>
+            <option value="R">R</option>
+            <option value="NC-17">NC-17</option>
+            <option value="U">U</option>
+            <option value="UA">UA</option>
+            <option value="A">A</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="movieRating">Rating (0–10)</label>
+          <input id="movieRating" type="number" step="0.1" min="0" max="10" placeholder="8.4">
+        </div>
+        <div class="form-group">
+          <label for="movieReleaseDate">Release Date</label>
+          <input id="movieReleaseDate" type="date">
+        </div>
+        <div class="form-group">
+          <label for="movieCities">Cities (comma separated)</label>
+          <input id="movieCities" type="text" placeholder="New York, Austin, Seattle">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="moviePosterUrl">Poster URL</label>
+        <input id="moviePosterUrl" type="url" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label for="movieDescription">Description</label>
+        <textarea id="movieDescription" rows="3" required maxlength="1500"></textarea>
+      </div>
+      <div id="movieFormAlert" class="inline-alert hidden" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close-modal="movieModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveMovieBtn">Save Movie</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Show Modal -->
+<div class="modal-backdrop hidden" id="showModal" role="dialog" aria-modal="true" aria-labelledby="showModalTitle">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3 id="showModalTitle">Add Show</h3>
+      <button type="button" class="modal-close" data-close-modal="showModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="showForm" class="form-stack">
+      <input type="hidden" id="showId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="showMovieId">Movie</label>
+          <select id="showMovieId" required>
+            <option value="">Select movie...</option>
+            {% for movie in movies %}
+              <option value="{{ movie.movie_id }}">{{ movie.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="showCity">City</label>
+          <input id="showCity" type="text" required maxlength="60" placeholder="New York">
+        </div>
+        <div class="form-group">
+          <label for="showTheater">Theater</label>
+          <input id="showTheater" type="text" required maxlength="100" placeholder="CineVerse Midtown">
+        </div>
+        <div class="form-group">
+          <label for="showScreen">Screen</label>
+          <input id="showScreen" type="text" required maxlength="40" placeholder="IMAX Screen 1">
+        </div>
+        <div class="form-group">
+          <label for="showDatetime">Date &amp; Time</label>
+          <input id="showDatetime" type="datetime-local" required>
+        </div>
+        <div class="form-group">
+          <label for="showPrice">Price ($)</label>
+          <input id="showPrice" type="number" step="0.01" min="0.01" max="999.99" required placeholder="15.00">
+        </div>
+        <div class="form-group">
+          <label for="showRows">Rows (1–12)</label>
+          <input id="showRows" type="number" min="1" max="12" required value="6">
+        </div>
+        <div class="form-group">
+          <label for="showCols">Columns (1–12)</label>
+          <input id="showCols" type="number" min="1" max="12" required value="10">
+        </div>
+      </div>
+      <div id="showFormAlert" class="inline-alert hidden" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close-modal="showModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveShowBtn">Save Show</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop hidden" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="deleteConfirmTitle">Confirm Delete</h3>
+      <button type="button" class="modal-close" data-close-modal="deleteConfirmModal" aria-label="Close">&times;</button>
+    </div>
+    <p id="deleteConfirmText">Are you sure you want to delete this item?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" data-close-modal="deleteConfirmModal">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+{% endblock %}

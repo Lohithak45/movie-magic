@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<section class="container auth-section">
+  <div class="card auth-card">
+    <h1>Create Account</h1>
+    <p class="muted">Register to book tickets and receive your own booking confirmation emails via Amazon SNS.</p>
+
+    <form method="post" action="{{ url_for('register') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-group">
+        <label for="regName">Full Name</label>
+        <input id="regName" type="text" name="name" value="{{ name or '' }}" required minlength="2" maxlength="80" autocomplete="name" placeholder="Jane Doe">
+      </div>
+
+      <div class="form-group">
+        <label for="regEmail">Email Address</label>
+        <input id="regEmail" type="email" name="email" value="{{ email or '' }}" required autocomplete="email" placeholder="you@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="regPassword">Password</label>
+        <div class="password-wrap">
+          <input id="regPassword" type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+          <button type="button" class="pw-toggle" data-target="regPassword" aria-label="Show password">Show</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="regConfirmPassword">Confirm Password</label>
+        <div class="password-wrap">
+          <input id="regConfirmPassword" type="password" name="confirm_password" required minlength="8" autocomplete="new-password" placeholder="Repeat your password">
+          <button type="button" class="pw-toggle" data-target="regConfirmPassword" aria-label="Show password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+    </form>
+
+    <p class="auth-switch muted">
+      Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+
+{% block content %}
+<section class="container section" id="bookingsApp">
+  <div class="section-header">
+    <div>
+      <h1>My Bookings</h1>
+      <p class="muted">Manage your reservations and email notification status.</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Browse Movies</a>
+  </div>
+
+  <div class="card sns-banner sns-{{ sns_status.status }}" id="snsCard">
+    <div>
+      <strong>Email Notifications ({{ current_user.email }}):</strong>
+      <span id="snsMessage">{{ sns_status.message }}</span>
+      <span class="status-pill" id="snsBadge">{{ sns_status.status | replace('_', ' ') | title }}</span>
+    </div>
+    <div class="sns-actions">
+      <button type="button" class="btn btn-outline btn-sm" id="refreshSnsBtn">Refresh Status</button>
+      {% if sns_status.status != 'confirmed' and sns_status.status != 'not_configured' %}
+        <button type="button" class="btn btn-primary btn-sm" id="resendSnsBtn">Resend Confirmation</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Filter bookings">
+    <button type="button" class="tab active" data-filter="all" role="tab" aria-selected="true">All ({{ bookings | length }})</button>
+    <button type="button" class="tab" data-filter="CONFIRMED" role="tab" aria-selected="false">Confirmed</button>
+    <button type="button" class="tab" data-filter="CANCELLED" role="tab" aria-selected="false">Cancelled</button>
+  </div>
+
+  {% if bookings %}
+    <div class="booking-list" id="bookingList">
+      {% for booking in bookings %}
+        <article class="card booking-card" data-status="{{ booking.status }}" data-booking-id="{{ booking.booking_id }}">
+          <div class="booking-main">
+            <div class="booking-head">
+              <span class="booking-id">{{ booking.booking_id }}</span>
+              <span class="status-pill status-{{ booking.status | lower }}">{{ booking.status }}</span>
+            </div>
+            <h3>{{ booking.movie_title }}</h3>
+            <p class="muted">{{ booking.city }} &bull; {{ booking.theater }} ({{ booking.screen }})</p>
+            <p class="muted">Showtime: <strong>{{ format_dt(booking.show_datetime) }}</strong></p>
+            <div class="seat-pills">
+              {% for seat in booking.seats %}
+                <span class="tag">{{ seat }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="booking-side">
+            <div class="booking-amount">${{ "%.2f" | format(booking.total_amount) }}</div>
+            <p class="muted small">{{ booking.seat_count }} seat{{ '' if booking.seat_count == 1 else 's' }} &times; ${{ "%.2f" | format(booking.price_per_seat) }}</p>
+            {% if booking.status == 'CONFIRMED' %}
+              <button type="button" class="btn btn-danger btn-sm cancel-booking-btn" data-booking-id="{{ booking.booking_id }}">
+                Cancel Booking
+              </button>
+            {% else %}
+              <span class="muted small">Cancelled {{ format_dt(booking.cancelled_at or '') }}</span>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No bookings yet</h3>
+      <p class="muted">Pick a movie and lock your favorite seats in seconds.</p>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Explore Movies</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="modal-backdrop hidden" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="cancelModalTitle">Cancel Booking</h3>
+      <button type="button" class="modal-close" data-close-modal="cancelModal" aria-label="Close">&times;</button>
+    </div>
+    <p>Are you sure you want to cancel booking <strong id="cancelBookingIdLabel"></strong>? Your seats will be released immediately.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" data-close-modal="cancelModal">Keep Booking</button>
+      <button type="button" class="btn btn-danger" id="confirmCancelBtn">Yes, Cancel Booking</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

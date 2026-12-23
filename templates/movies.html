@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Browse Movies — Movie Magic{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="section-tag">Movie Catalog</span>
+    <h1>Discover Movies &amp; Showtimes</h1>
+    <p class="muted">Search by title, city, genre, or language and pick your seats instantly.</p>
+  </div>
+</section>
+
+<section class="section pt-0">
+  <div class="container">
+    <form class="filter-bar" id="filterForm" aria-label="Filter movies">
+      <div class="filter-group filter-search">
+        <label for="filterQuery">Search</label>
+        <input type="text" id="filterQuery" placeholder="Title, actor, director..." />
+      </div>
+      <div class="filter-group">
+        <label for="filterCity">City / Location</label>
+        <select id="filterCity">
+          <option value="all">All Cities</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterGenre">Genre</label>
+        <select id="filterGenre">
+          <option value="all">All Genres</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterLanguage">Language</label>
+        <select id="filterLanguage">
+          <option value="all">All Languages</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterStatus">Status</label>
+        <select id="filterStatus">
+          <option value="">All Movies</option>
+          <option value="now_showing">Now Showing</option>
+          <option value="coming_soon">Coming Soon</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterSort">Sort By</label>
+        <select id="filterSort">
+          <option value="rating">Top Rated</option>
+          <option value="title">Title (A–Z)</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="newest">Release Date</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-secondary filter-reset" id="resetFiltersBtn">Reset</button>
+    </form>
+
+    <div class="results-meta">
+      <span id="resultsCount" class="muted">Loading movies...</span>
+    </div>
+
+    <div class="movie-grid" id="moviesCatalogGrid">
+      <div class="empty-state">Loading catalog...</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/movies.js') }}"></script>
+{% endblock %}

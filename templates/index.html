@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Now Showing{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="hero-content">
+      <p class="eyebrow">Instant Seat Selection &bull; Zero Double Bookings</p>
+      <h1>Book Your Next Big-Screen Experience</h1>
+      <p class="hero-subtitle">Search movies by city or genre, pick exact seats in real time, and receive instant email confirmations.</p>
+
+      <form class="search-bar" method="get" action="{{ url_for('index') }}" role="search">
+        <div class="search-field search-grow">
+          <label for="searchQuery" class="sr-only">Search movies</label>
+          <input id="searchQuery" type="text" name="q" value="{{ selected_query }}" placeholder="Search by title, language, or keyword...">
+        </div>
+        <div class="search-field">
+          <label for="searchCity" class="sr-only">Filter by city</label>
+          <select id="searchCity" name="city">
+            <option value="">All Cities</option>
+            {% for city in cities %}
+              <option value="{{ city }}" {% if city.lower() == selected_city.lower() %}selected{% endif %}>{{ city }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="search-field">
+          <label for="searchGenre" class="sr-only">Filter by genre</label>
+          <select id="searchGenre" name="genre">
+            <option value="">All Genres</option>
+            {% for genre in genres %}
+              <option value="{{ genre }}" {% if genre.lower() == selected_genre.lower() %}selected{% endif %}>{{ genre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="search-actions">
+          <button type="submit" class="btn btn-primary">Search</button>
+          {% if selected_query or selected_city or selected_genre %}
+            <a href="{{ url_for('index') }}" class="btn btn-outline">Reset</a>
+          {% endif %}
+        </div>
+      </form>
+
+      {% if genres %}
+      <div class="chip-row" aria-label="Quick genre filters">
+        <a href="{{ url_for('index', city=selected_city or None, q=selected_query or None) }}"
+           class="chip {% if not selected_genre %}chip-active{% endif %}">All</a>
+        {% for genre in genres %}
+          <a href="{{ url_for('index', genre=genre, city=selected_city or None, q=selected_query or None) }}"
+             class="chip {% if genre.lower() == selected_genre.lower() %}chip-active{% endif %}">{{ genre }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="section-header">
+    <div>
+      <h2>Now Showing</h2>
+      <p class="muted">
+        {{ movies | length }} movie{{ '' if (movies | length) == 1 else 's' }} found
+        {% if selected_city %}in <strong>{{ selected_city }}</strong>{% endif %}
+        {% if selected_genre %}&middot; <strong>{{ selected_genre }}</strong>{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if movies %}
+    <div class="movie-grid">
+      {% for movie in movies %}
+        <article class="movie-card">
+          <a href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city or None) }}" class="poster-wrap">
+            {% if movie.poster_url %}
+              <img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster" loading="lazy">
+            {% else %}
+              <div class="poster-placeholder">{{ movie.title[0] }}</div>
+            {% endif %}
+            <span class="badge rating-badge">&#9733; {{ movie.rating }}</span>
+            <span class="badge cert-badge">{{ movie.certificate }}</span>
+          </a>
+          <div class="movie-body">
+            <h3>
+              <a href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city or None) }}">{{ movie.title }}</a>
+            </h3>
+            <p class="movie-meta">{{ movie.genre }} &bull; {{ movie.language }} &bull; {{ movie.duration_mins }}m</p>
+            {% if movie.available_cities %}
+              <div class="city-tags">
+                {% for c in movie.available_cities[:4] %}
+                  <span class="tag">{{ c }}</span>
+                {% endfor %}
+                {% if movie.available_cities | length > 4 %}
+                  <span class="tag">+{{ (movie.available_cities | length) - 4 }}</span>
+                {% endif %}
+              </div>
+            {% endif %}
+            <p class="movie-desc">{{ movie.description }}</p>
+            <div class="movie-footer">
+              <a href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city or None) }}" class="btn btn-primary btn-block">
+                View Showtimes
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No movies match your search</h3>
+      <p class="muted">Try clearing one of the filters or searching a different city or genre.</p>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Show All Movies</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

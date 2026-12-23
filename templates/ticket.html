@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}E-Ticket Confirmation — Movie Magic{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container ticket-container" id="ticketRoot" data-booking-id="{{ booking_id }}">
+    <div class="empty-state">Loading your e-ticket...</div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ticket.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Select Seats &mdash; {{ show.movie_title }}{% endblock %}
+
+{% block content %}
+<section class="container section"
+         id="seatApp"
+         data-show-id="{{ show.show_id }}"
+         data-price="{{ '%.2f' | format(show.price) }}"
+         data-max-seats="{{ max_seats_per_booking }}"
+         data-logged-in="{{ 'true' if current_user else 'false' }}"
+         data-login-url="{{ url_for('login', next=request.path) }}">
+
+  <a href="{{ url_for('movie_detail', movie_id=show.movie_id) }}" class="back-link">&larr; Back to Showtimes</a>
+
+  <div class="seat-page-header">
+    <div>
+      <h1>{{ show.movie_title }}</h1>
+      <p class="muted">
+        {{ show.city }} &bull; {{ show.theater }} ({{ show.screen }}) &bull; {{ format_dt(show.show_datetime) }}
+      </p>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" id="refreshSeatsBtn">Refresh Seats</button>
+  </div>
+
+  <div class="seat-workspace">
+    <div class="seat-card card">
+      <div class="screen-indicator" aria-hidden="true">
+        <div class="screen-curve"></div>
+        <span>SCREEN THIS WAY</span>
+      </div>
+
+      <div class="seat-legend">
+        <span><i class="legend-box available"></i> Available</span>
+        <span><i class="legend-box selected"></i> Selected</span>
+        <span><i class="legend-box booked"></i> Booked</span>
+      </div>
+
+      <div class="seat-grid-scroll">
+        <div class="seat-grid" id="seatGrid" role="group" aria-label="Theater seating map">
+          {% for row in seat_layout %}
+            <div class="seat-row">
+              <span class="row-label">{{ row.row }}</span>
+              <div class="row-seats">
+                {% for seat in row.seats %}
+                  <button
+                    type="button"
+                    class="seat {% if seat.booked %}booked{% endif %}"
+                    data-seat-id="{{ seat.id }}"
+                    aria-label="Seat {{ seat.id }} {% if seat.booked %}(booked){% else %}(available){% endif %}"
+                    aria-pressed="false"
+                    {% if seat.booked %}disabled{% endif %}
+                  >{{ seat.col }}</button>
+                {% endfor %}
+              </div>
+              <span class="row-label">{{ row.row }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <p class="muted seat-hint">Select up to {{ max_seats_per_booking }} seats per booking. Seats are locked atomically at confirmation.</p>
+    </div>
+
+    <aside class="summary-card card">
+      <h2>Booking Summary</h2>
+      <div class="summary-row">
+        <span>Movie</span>
+        <strong>{{ show.movie_title }}</strong>
+      </div>
+      <div class="summary-row">
+        <span>Theater</span>
+        <strong>{{ show.theater }}</strong>
+      </div>
+      <div class="summary-row">
+        <span>Screen</span>
+        <strong>{{ show.screen }}</strong>
+      </div>
+      <div class="summary-row">
+        <span>Showtime</span>
+        <strong>{{ format_dt(show.show_datetime) }}</strong>
+      </div>
+      <div class="summary-row">
+        <span>Price / seat</span>
+        <strong>${{ "%.2f" | format(show.price) }}</strong>
+      </div>
+      <div class="summary-row">
+        <span>Available</span>
+        <strong id="availableCount">{{ show.available_seats }}</strong>
+      </div>
+      <hr class="divider">
+      <div class="summary-row">
+        <span>Selected Seats</span>
+        <strong id="selectedSeatsText">None</strong>
+      </div>
+      <div class="summary-row total-row">
+        <span>Total</span>
+        <strong id="totalAmount">$0.00</strong>
+      </div>
+
+      <div id="bookingAlert" class="inline-alert hidden" role="alert"></div>
+
+      <div class="summary-actions">
+        {% if current_user %}
+          <button type="button" class="btn btn-primary btn-block" id="confirmBookingBtn" disabled>
+            Confirm Booking
+          </button>
+        {% else %}
+          <a href="{{ url_for('login', next=request.path) }}" class="btn btn-primary btn-block">
+            Sign In to Book Seats
+          </a>
+        {% endif %}
+        <button type="button" class="btn btn-outline btn-block" id="clearSeatsBtn" disabled>
+          Clear Selection
+        </button>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/seats.js') }}" defer></script>
+{% endblock %}
