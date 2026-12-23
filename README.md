@@ -1,39 +1,17 @@
-```bash
-# Local setup
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-python -c "import secrets; print(secrets.token_hex(32))"
+# Movie Magic: Smart Movie Ticket Booking System
+A cloud-based web app to search movies, select seats and book tickets, with email confirmation.
 
-# Provision DynamoDB tables and SNS topic (using deployer credentials/role)
-python setup_aws.py
+Live demo: http://moviemagic2026.duckdns.org (available while the server is running)
 
-# Seed sample movies, shows, and admin account
-export ADMIN_PASSWORD="ChangeMeStrongPassword123!"
-python seed.py
+## Features
+- User registration, login and logout
+- Movie search by city and genre
+- Seat selection with double-booking prevention
+- Booking, cancellation and email notifications
+- Admin management of movies and shows
 
-# Run tests
-pytest -v
+## Technologies
+HTML, CSS, JavaScript, Python Flask, boto3, Amazon EC2, DynamoDB, SNS, IAM, CloudWatch, Gunicorn, Nginx
 
-# Run locally
-python app.py
-
-# EC2 production deployment (with IAM role attached to instance)
-sudo cp -r . /opt/movie-magic
-cd /opt/movie-magic
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-sudo cp .env.example .env
-sudo nano .env
-sudo cp deploy/movie-magic.service /etc/systemd/system/movie-magic.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now movie-magic
-sudo cp deploy/nginx-movie-magic.conf /etc/nginx/sites-available/movie-magic
-sudo ln -sf /etc/nginx/sites-available/movie-magic /etc/nginx/sites-enabled/movie-magic
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t
-sudo systemctl reload nginx
-sudo systemctl status movie-magic
-```
+## Installation and execution
+The commands below are for local setup and Ubuntu. On Amazon Linux, use user `ec2-user`, group `nginx`, and put the Nginx config in `/etc/nginx/conf.d/`.
