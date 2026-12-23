@@ -2,7 +2,7 @@
 
 A cloud-based web app to search movies, select seats and book tickets, with email confirmation.
 
-Live demo: http://moviemagic2026.duckdns.org (available while the server is running)
+Live demo: http://3.110.46.10 (available while the server is running)
 
 ## Features
 - User registration, login and logout
